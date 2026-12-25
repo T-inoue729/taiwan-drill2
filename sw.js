@@ -1,4 +1,4 @@
-const C='taiwan-drill-v6',F=['./','index.html','common.css','theme.css','common.js','app.js','talk.js','pinyin-pro.js','data.js','manifest.webmanifest','icon-32.png','icon-180.png','icon-192.png','icon-512.png'];
+const C='taiwan-drill-v7',F=['./','index.html','common.css','theme.css','common.js','app.js','talk.js','pinyin-pro.js','data.js','manifest.webmanifest','icon-32.png','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 // ネットワーク優先（最新を取得）、オフライン時はキャッシュを使う
