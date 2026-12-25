@@ -2,10 +2,11 @@
 const TALK=(()=>{
 const zhMode=KEY.startsWith('taiwan'),TL=zhMode?'zh-TW':'ko',NAME=zhMode?'台湾華語':'韓国語';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-// 翻訳：自分の Google Apps Script（中継）を呼ぶ
-const API='https://script.google.com/macros/s/AKfycbxqJLzYnH476pzaRALWQU8ray-YqMTyC8oZL2eXTsDdUrSAX3i5028CS39RBJKbVvuV/exec';
-async function tr(q,pair){const[from,to]=pair.split('|'),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
- try{const r=await(await fetch(API+'?q='+encodeURIComponent(q)+'&from='+from+'&to='+to,{signal:ac.signal})).json();if(!r.text)throw 0;return r.text}finally{clearTimeout(tm)}}
+// 翻訳：MyMemory（キー不要・無料、1日の利用上限あり）
+async function tr(q,pair){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),10000);
+ try{const r=await(await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+pair,{signal:ac.signal})).json();
+  const t=r.responseData&&r.responseData.translatedText;if(+r.responseStatus!==200||!t||/MYMEMORY WARNING/i.test(t))throw 0;
+  const e=document.createElement('textarea');e.innerHTML=t;return e.value}finally{clearTimeout(tm)}}
 // ハングル → カタカナ（主な発音変化を反映した目安）
 function koKana(text){
  const C='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',J=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
@@ -56,7 +57,7 @@ function open(){
 <details id="em"><summary class="card"><b>🆘 緊急フレーズ（通信なしで表示）</b></summary>${EM.map((e,i)=>`<button class="card" data-e="${i}"><b>${esc(e[0])}</b><span lang="${TL}">${esc(e[zhMode?2:1])}</span></button>`).join('')}<p>${TEL.map(x=>`<a href="tel:${x[1]}" style="color:var(--ac);margin-right:16px">📞 ${x[0]} ${x[1]}</a>`).join('')}</p></details>
 <textarea id="ja" rows="2" maxlength="100" placeholder="話したい日本語（100文字まで）" style="width:100%;font-size:1.1rem;background:transparent;color:inherit"></textarea>
 <button class="play" id="mic">🎤 日本語で話して入力</button><button class="next" id="go">${NAME}に変換</button><div id="msg" aria-live="polite"></div><div id="out"></div>
-<p><small>音声はブラウザの音声認識に、変換する文は翻訳のために Google（Apps Script）に送られます。名前や連絡先は入れないでください。</small></p>
+<p><small>音声はブラウザの音声認識に、変換する文は外部の翻訳サービス（MyMemory）に送られます。名前や連絡先は入れないでください。</small></p>
 ${st.talk.length?'<h2>最近の文</h2>'+st.talk.map((h,i)=>`<button class="card" data-h="${i}"><b>${esc(h.t)}</b><span>${esc(h.ja)}</span></button>`).join(''):''}`;
  const my=tok,alive=()=>my===tok,msg=(t,c='b')=>{$('#msg').innerHTML=t?`<div class="exp ${c}">${esc(t)}</div>`:''};
  $('#bk').onclick=e=>{e.preventDefault();home()};
@@ -68,7 +69,7 @@ ${st.talk.length?'<h2>最近の文</h2>'+st.talk.map((h,i)=>`<button class="card
   msg('変換しています…','g');$('#go').disabled=true;$('#out').innerHTML='';
   try{const t=await tr(ja,'ja|'+TL);let back='';try{back=await tr(t,TL+'|ja')}catch(e){}if(!alive())return;
    const h={ja,t,back};st.talk=[h,...st.talk.filter(x=>x.ja!==ja)].slice(0,10);save();msg('');show(h)}
-  catch(e){if(!alive())return;msg('変換できませんでした（通信が必要です）。下の「Google翻訳で確かめる」を使うか、🆘緊急フレーズを開いてください。訳文は下の欄に貼り付けられます。');show({ja,t:'',back:''})}
+  catch(e){if(!alive())return;msg('変換できませんでした（通信か、1日の利用上限を確認してください）。下の「Google翻訳で確かめる」を使うか、🆘緊急フレーズを開いてください。訳文は下の欄に貼り付けられます。');show({ja,t:'',back:''})}
   $('#go').disabled=false};
  function show(h){
   const g='https://translate.google.com/?sl=ja&tl='+TL+'&op=translate&text='+encodeURIComponent(h.ja);
